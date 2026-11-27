@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    # Core install (dFBA arm via viva-cobra). Proves import pulls zero framework
+    # and composites whose backing sim is absent skip rather than break.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - name: Install core
+        run: |
+          uv venv --python 3.12
+          uv pip install ".[dev]"
+      - name: import mosaic_compose pulls zero framework
+        run: |
+          uv run --no-sync python - <<'PY'
+          import mosaic_compose  # noqa
+          import sys
+          leaked = [n for n in sys.modules
+                    if n.split('.')[0] in {"vivarium_workbench", "discovery_engine", "viva_superpowers"}]
+          assert not leaked, f"framework leaked into core import: {leaked}"
+          print("core import clean")
+          PY
+      - name: Run tests (dFBA/backing-sim tests skip without their package)
+        run: uv run --no-sync pytest -q -rs

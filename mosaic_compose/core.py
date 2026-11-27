@@ -102,9 +102,11 @@ def _chain_installed_module_cores(core):
     except Exception:
         return core
     from pathlib import Path
-    here = Path(__file__).resolve()
-    for ws_file in (here.parent.parent / "workspace.yaml",
-                    Path(__import__("os").environ.get("WORKSPACE_DIR", "") or ".") / "workspace.yaml",
+    # Resolve the workspace by env var or cwd only — NOT relative to this file.
+    # The package is now its own distribution (mosaic-compose-sim); its install
+    # location is not a workspace root, so a `__file__`-relative reach would be
+    # wrong. The workspace repo runs from its own root (WORKSPACE_DIR / cwd).
+    for ws_file in (Path(__import__("os").environ.get("WORKSPACE_DIR", "") or ".") / "workspace.yaml",
                     Path.cwd() / "workspace.yaml"):
         if ws_file.is_file():
             break

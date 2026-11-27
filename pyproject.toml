@@ -1,0 +1,57 @@
+[project]
+name = "mosaic-compose-sim"
+version = "0.1.0"
+description = "Simulator for the MOSAIC research program — the composition layer coupling metabolic (dFBA), microbiome-community (gLV), PKPD, and agent-based models through hormone homeostasis. Composites + inline models + visualizations; extracted from mosaic-compose, installs as the mosaic_compose package."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [{ name = "Eran Agmon", email = "agmon.eran@gmail.com" }]
+classifiers = [
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+# Compute/composition core. `import mosaic_compose` pulls ONLY these — no
+# vivarium-workbench, viva-discovery-engine, or viva-superpowers (CI asserts this).
+# Backing simulators beyond viva-cobra (viva-tellurium, viva-munk) are imported
+# behind per-composite try/except guards and live in the [foundations] extra, so a
+# core install imports fine and simply skips composites whose backing sim is absent.
+dependencies = [
+    "process-bigraph>=1.11.2",
+    "bigraph-schema>=1.8.1",
+    # viva-cobra — COBRApy dynamic-FBA components for the metabolic-arm composites.
+    "viva-cobra @ git+https://github.com/vivarium-collective/viva-cobra.git@main",
+    "bigraph-viz>=2.0.3",
+    "pyyaml>=6.0",
+    "matplotlib",
+    "plotly",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+# The other backing simulators the composites couple — one per model type.
+foundations = [
+    # ODE / kinetic (Antimony/SBML via roadrunner). Python-gated to >=3.12:
+    # libroadrunner ships no 3.11 wheels.
+    "viva-tellurium @ git+https://github.com/vivarium-collective/viva-tellurium.git@main ; python_version >= '3.12'",
+    # Spatial / ABM — pymunk particle biofilm colony.
+    "viva-munk @ git+https://github.com/vivarium-collective/viva-munk.git@main",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Allow the git-direct-reference backing-sim deps.
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["mosaic_compose"]
+
+[tool.uv.sources]
+viva-cobra = { git = "https://github.com/vivarium-collective/viva-cobra.git", branch = "main" }
+viva-tellurium = { git = "https://github.com/vivarium-collective/viva-tellurium.git", branch = "main" }
+viva-munk = { git = "https://github.com/vivarium-collective/viva-munk.git", branch = "main" }
